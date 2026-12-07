@@ -29,14 +29,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t zips < <(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\n')
+          mapfile -t zips < <(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\\n')
           if [ "${#zips[@]}" -eq 0 ]; then
             echo "::error::No ZIP file found in the repository root."
             exit 1
           fi
 
-          # Select the ZIP whose latest Git commit is newest. This supports
-          # future ZIP uploads with completely different filenames.
           selected=""
           selected_time=-1
           for file in "${zips[@]}"; do
@@ -63,11 +61,11 @@ jobs:
           unzip -q "$ZIP_FILE" -d "$WORK_DIR"
 
           mapfile -t candidates < <(
-            find "$WORK_DIR" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print |
+            find "$WORK_DIR" -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print |
             while IFS= read -r settings; do
               dir="$(dirname "$settings")"
               if [ -f "$dir/app/build.gradle" ] || [ -f "$dir/app/build.gradle.kts" ]; then
-                printf '%s\n' "$dir"
+                printf '%s\\n' "$dir"
               fi
             done
           )
@@ -78,7 +76,7 @@ jobs:
           fi
           if [ "${#candidates[@]}" -gt 1 ]; then
             echo "::error::ZIP contains multiple Android app projects. Keep one app project in the ZIP to avoid an ambiguous build."
-            printf '%s\n' "${candidates[@]}"
+            printf '%s\\n' "${candidates[@]}"
             exit 1
           fi
 
@@ -89,7 +87,7 @@ jobs:
           VERSION="9.3.1"
           WRAPPER="$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties"
           if [ -f "$WRAPPER" ]; then
-            DETECTED="$(sed -n 's#.*gradle-\([0-9][0-9.]*\)-bin\.zip.*#\1#p' "$WRAPPER" | head -n 1)"
+            DETECTED="$(sed -n 's#.*gradle-\\([0-9][0-9.]*\\)-bin\\.zip.*#\\1#p' "$WRAPPER" | head -n 1)"
             if [ -n "$DETECTED" ]; then VERSION="$DETECTED"; fi
           fi
           echo "gradle_version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -118,7 +116,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re, os, sys
+          import os, sys
           gradle_file = Path(os.environ["PROJECT_DIR"]) / "app" / "build.gradle.kts"
           source = gradle_file.read_text()
           old = 'implementation("com.github.k2-fsa:sherpa-onnx:v2.0.1")'
@@ -130,10 +128,30 @@ jobs:
           if count != 1:
               print(f"Expected exactly one Sherpa ONNX dependency declaration; found {count}. No file changed.", file=sys.stderr)
               sys.exit(1)
-          updated = source.replace(old, new, 1)
-          gradle_file.write_text(updated)
+          gradle_file.write_text(source.replace(old, new, 1))
           print("Applied isolated Sherpa ONNX duplicate-class exclusion.")
           PY
+
+      - name: Restore missing RollingSummaryPolicy source
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          SOURCE="$GITHUB_WORKSPACE/ci-patches/RollingSummaryPolicy.kt"
+          TARGET="$PROJECT_DIR/app/src/main/java/com/example/data/local/RollingSummaryPolicy.kt"
+          test -s "$SOURCE"
+          mkdir -p "$(dirname "$TARGET")"
+          if [ -e "$TARGET" ]; then
+            if ! cmp -s "$SOURCE" "$TARGET"; then
+              echo "::error::ZIP already contains a different RollingSummaryPolicy.kt; refusing to overwrite it."
+              exit 1
+            fi
+            echo "ZIP already contains the matching RollingSummaryPolicy source."
+          else
+            cp "$SOURCE" "$TARGET"
+            echo "Restored missing RollingSummaryPolicy source into extracted project."
+          fi
 
       - name: Run unit tests
         shell: bash
