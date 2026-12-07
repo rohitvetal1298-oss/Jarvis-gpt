@@ -162,6 +162,17 @@ jobs:
           cd "$PROJECT_DIR"
           gradle --no-daemon --stacktrace testDebugUnitTest
 
+      - name: Upload unit-test diagnostics even when tests fail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-diagnostics
+          path: |
+            ${{ steps.project.outputs.dir }}/app/build/test-results/testDebugUnitTest/**/*.xml
+            ${{ steps.project.outputs.dir }}/app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Build debug APK
         shell: bash
         env:
