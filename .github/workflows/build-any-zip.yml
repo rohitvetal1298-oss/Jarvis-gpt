@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '*.zip'
+      - '.github/workflows/build-any-zip.yml'
 
 permissions:
   contents: read
@@ -101,6 +102,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Set up Gradle version declared by the ZIP
         uses: gradle/actions/setup-gradle@v4
