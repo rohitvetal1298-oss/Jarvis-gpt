@@ -135,6 +135,15 @@ jobs:
           print("Applied isolated Sherpa ONNX duplicate-class exclusion.")
           PY
 
+      - name: Run unit tests
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          gradle --no-daemon --stacktrace testDebugUnitTest
+
       - name: Build debug APK
         shell: bash
         env:
