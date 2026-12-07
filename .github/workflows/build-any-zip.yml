@@ -121,16 +121,16 @@ jobs:
           import re, os, sys
           gradle_file = Path(os.environ["PROJECT_DIR"]) / "app" / "build.gradle.kts"
           source = gradle_file.read_text()
-          pattern = r'implementation\\(\\s*"com\\.github\\.k2-fsa:sherpa-onnx:v2\\.0\\.1"\\s*\\)'
-          replacement = '''implementation("com.github.k2-fsa:sherpa-onnx:v2.0.1") {
-              // The Android AAR already packages the JVM API classes.
-              // Exclude its duplicate transitive JVM JAR to prevent D8 duplicate classes.
+          old = 'implementation("com.github.k2-fsa:sherpa-onnx:v2.0.1")'
+          new = '''implementation("com.github.k2-fsa:sherpa-onnx:v2.0.1") {
+              // Exclude duplicate JVM API classes already packaged in the Android AAR.
               exclude(module = "sherpa-onnx-jvm")
           }'''
-          updated, count = re.subn(pattern, replacement, source)
+          count = source.count(old)
           if count != 1:
               print(f"Expected exactly one Sherpa ONNX dependency declaration; found {count}. No file changed.", file=sys.stderr)
               sys.exit(1)
+          updated = source.replace(old, new, 1)
           gradle_file.write_text(updated)
           print("Applied isolated Sherpa ONNX duplicate-class exclusion.")
           PY
