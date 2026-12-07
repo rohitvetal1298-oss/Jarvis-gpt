@@ -89,7 +89,7 @@ object SpokenReplyComposer {
     }
 
     private fun splitSentences(text: String): List<String> =
-        text.replace('\\r', '\\n')
+        text.replace('\r', '\n')
             .split(Regex("(?<=[.!?।])\\\\s+|\\\\n+"))
             .map(String::trim)
             .filter(String::isNotBlank)
