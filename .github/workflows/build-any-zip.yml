@@ -153,6 +153,31 @@ jobs:
             echo "Restored missing RollingSummaryPolicy source into extracted project."
           fi
 
+      - name: Fix Pratham TTS checksum compilation error
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, sys
+          root = Path(os.environ["PROJECT_DIR"])
+          matches = list(root.rglob("PrathamTtsModelManager.kt"))
+          if len(matches) != 1:
+              print(f"Expected exactly one PrathamTtsModelManager.kt; found {len(matches)}. No source changed.", file=sys.stderr)
+              sys.exit(1)
+          target = matches[0]
+          source = target.read_text()
+          old = "digest.toHexString()"
+          count = source.count(old)
+          if count != 2:
+              print(f"Expected exactly two faulty checksum calls; found {count}. No source changed.", file=sys.stderr)
+              sys.exit(1)
+          target.write_text(source.replace(old, "digest.digest().toHexString()"))
+          print(f"Fixed exactly two checksum calls in {target.relative_to(root)}.")
+          PY
+
       - name: Run unit tests
         shell: bash
         env:
