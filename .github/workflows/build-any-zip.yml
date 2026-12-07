@@ -92,11 +92,11 @@ jobs:
           fi
           echo "gradle_version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21 (required by Robolectric Android SDK 36)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
