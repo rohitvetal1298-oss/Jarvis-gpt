@@ -45,10 +45,10 @@ object SpokenReplyComposer {
         val candidateDropsUncertainty = candidate != null && hasUncertaintyInFull &&
             !sourceSentences.any(::containsUncertaintyMarker)
 
-        val selected = if (candidateDropsUncertainty || sourceSentences.isEmpty()) {
-            selectSentences(fullSentences, maxSentences)
-        } else {
-            selectSentences(sourceSentences, maxSentences)
+        val selected = when {
+            looksLikeJson(fullAnswer) -> emptyList()
+            candidateDropsUncertainty || sourceSentences.isEmpty() -> selectSentences(fullSentences, maxSentences)
+            else -> selectSentences(sourceSentences, maxSentences)
         }
 
         // Preserve critical source sentences verbatim. They may make the spoken reply
