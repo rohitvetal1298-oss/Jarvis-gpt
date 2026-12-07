@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t zips < <(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\n')
+          mapfile -t zips < <(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\\n')
           if [ "${#zips[@]}" -eq 0 ]; then
             echo "::error::No ZIP file found in the repository root."
             exit 1
@@ -61,11 +61,11 @@ jobs:
           unzip -q "$ZIP_FILE" -d "$WORK_DIR"
 
           mapfile -t candidates < <(
-            find "$WORK_DIR" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print |
+            find "$WORK_DIR" -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print |
             while IFS= read -r settings; do
               dir="$(dirname "$settings")"
               if [ -f "$dir/app/build.gradle" ] || [ -f "$dir/app/build.gradle.kts" ]; then
-                printf '%s\n' "$dir"
+                printf '%s\\n' "$dir"
               fi
             done
           )
@@ -76,7 +76,7 @@ jobs:
           fi
           if [ "${#candidates[@]}" -gt 1 ]; then
             echo "::error::ZIP contains multiple Android app projects. Keep one app project in the ZIP to avoid an ambiguous build."
-            printf '%s\n' "${candidates[@]}"
+            printf '%s\\n' "${candidates[@]}"
             exit 1
           fi
 
@@ -87,7 +87,7 @@ jobs:
           VERSION="9.3.1"
           WRAPPER="$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties"
           if [ -f "$WRAPPER" ]; then
-            DETECTED="$(sed -n 's#.*gradle-\([0-9][0-9.]*\)-bin\.zip.*#\1#p' "$WRAPPER" | head -n 1)"
+            DETECTED="$(sed -n 's#.*gradle-\\([0-9][0-9.]*\\)-bin\\.zip.*#\\1#p' "$WRAPPER" | head -n 1)"
             if [ -n "$DETECTED" ]; then VERSION="$DETECTED"; fi
           fi
           echo "gradle_version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -176,6 +176,32 @@ jobs:
               sys.exit(1)
           target.write_text(source.replace(old, "digest.digest().toHexString()"))
           print(f"Fixed exactly two checksum calls in {target.relative_to(root)}.")
+          PY
+
+      - name: Fix Piper newline token test fixture
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, sys
+          root = Path(os.environ["PROJECT_DIR"])
+          matches = list(root.rglob("PrathamTtsModelManagerTest.kt"))
+          if len(matches) != 1:
+              print(f"Expected exactly one PrathamTtsModelManagerTest.kt; found {len(matches)}. No test changed.", file=sys.stderr)
+              sys.exit(1)
+          target = matches[0]
+          source = target.read_text()
+          old = r'                "\\n": [0]'
+          new = r'                "\n": [0]'
+          count = source.count(old)
+          if count != 1:
+              print(f"Expected exactly one double-escaped newline token fixture; found {count}. No test changed.", file=sys.stderr)
+              sys.exit(1)
+          target.write_text(source.replace(old, new, 1))
+          print(f"Corrected exactly one JSON newline-token fixture in {target.relative_to(root)}.")
           PY
 
       - name: Run unit tests
