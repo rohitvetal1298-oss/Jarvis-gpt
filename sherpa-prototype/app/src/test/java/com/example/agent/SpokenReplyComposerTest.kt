@@ -86,6 +86,20 @@ class SpokenReplyComposerTest {
         assertEquals(full, result.full)
         assertFalse(result.spoken.contains("{\"spoken\""))
         assertTrue(result.spoken.contains("The meeting starts at noon."))
+
+        val blankCandidate = SpokenReplyComposer.compose(
+            fullAnswer = full,
+            userRequest = "When is the meeting?",
+            spokenCandidate = "   "
+        )
+        assertTrue(blankCandidate.spoken.contains("The meeting starts at noon."))
+
+        val rawJsonFull = "{\"full\":\"The meeting is at noon.\",\"spoken\":\"At noon.\"}"
+        val rawJsonResult = SpokenReplyComposer.compose(
+            fullAnswer = rawJsonFull,
+            userRequest = "When is the meeting?"
+        )
+        assertFalse(rawJsonResult.spoken.startsWith("{"))
     }
 
     @Test
