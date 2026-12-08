@@ -152,7 +152,7 @@ jobs:
           fi
 
           SOURCE="${matches[0]}"
-          if ! grep -Eq '^[[:space:]]*package[[:space:]]+com\\.example\\.data\\.local([[:space:]]|$)' "$SOURCE"; then
+          if ! grep -Eq '^[[:space:]]*package[[:space:]]+com\.example\.data\.local([[:space:]]|$)' "$SOURCE"; then
             echo "::error::RollingSummaryPolicy.kt in the ZIP must declare package com.example.data.local."
             exit 1
           fi
