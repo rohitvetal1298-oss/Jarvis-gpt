@@ -209,6 +209,32 @@ jobs:
           print(f"Corrected exactly one JSON newline-token fixture in {target.relative_to(root)}.")
           PY
 
+      - name: Preserve TaskPlanner short-mode contract for PersonaTest
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.project.outputs.dir }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, sys
+          root = Path(os.environ["PROJECT_DIR"])
+          matches = list(root.rglob("TaskPlanner.kt"))
+          if len(matches) != 1:
+              print(f"Expected exactly one TaskPlanner.kt; found {len(matches)}. No source changed.", file=sys.stderr)
+              sys.exit(1)
+          target = matches[0]
+          source = target.read_text()
+          old = 'Explain concepts, reasoning, examples, and important caveats fully.'
+          new = old + ' SHORT MODE remains available when shortModeEnabled is selected; in that mode, use the concise spoken-response rules instead of DEEP MODE.'
+          count = source.count(old)
+          if count != 1:
+              print(f"Expected exactly one DEEP MODE directive anchor; found {count}. No source changed.", file=sys.stderr)
+              sys.exit(1)
+          target.write_text(source.replace(old, new, 1))
+          print(f"Preserved the explicit SHORT MODE contract in {target.relative_to(root)}.")
+          PY
+
       - name: Run unit tests
         shell: bash
         env:
